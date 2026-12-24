@@ -1,0 +1,8 @@
+numpy==1.26.4
+pandas==2.2.3
+tqdm==4.67.1
+PyYAML==6.0.2
+tomli==2.2.1
+faiss-cpu==1.9.0.post1
+rdkit==2024.3.2
+neo4j==5.28.2

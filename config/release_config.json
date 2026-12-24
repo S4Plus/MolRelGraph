@@ -1,0 +1,100 @@
+{
+  "selected_additional_relations": [
+    "scaffold",
+    "functional_group",
+    "formula_isomer",
+    "substructure",
+    "similarity",
+    "similarity_3d"
+  ],
+  "processing": {
+    "cpu_percent": 0.85,
+    "csv_batch_size": 5000,
+    "monitor_interval": 2.0,
+    "checkpoint_file": "replacement.checkpoint"
+  },
+  "replacement": {
+    "limit_heavy_atom_num": null
+  },
+  "additional_relationships": {
+    "substructure_index_mode": "indexed",
+    "substructure_workers": 16,
+    "substructure_query_batch_size": 512,
+    "substructure_log_interval_chunks": 10,
+    "substructure_mol_cache_size": 50000,
+    "substructure_index_batch_size": 5000,
+    "substructure_heavy_bucket_max": 128,
+    "substructure_candidate_cap": 256,
+    "substructure_edge_cap": 64,
+    "substructure_posting_scan_limit": 20000,
+    "substructure_pair_timeout_seconds": 1.0,
+    "fingerprint_bits": 2048,
+    "reaction_template_file": "product/relationship_produce/reaction_templates.common.csv",
+    "reaction_score_threshold": 0.6,
+    "max_products_per_template": 20,
+    "max_reactant_candidates_per_slot": 300,
+    "max_reactant_combinations_per_template": 200,
+    "reaction_workers": 1,
+    "reaction_source_batch_size": 64,
+    "similarity_2d": {
+      "threshold": 0.0,
+      "top_k": 48,
+      "candidate_pool_size": 1024,
+      "fingerprint_bits": 2048,
+      "mode": "faiss",
+      "ann_vector_mode": "simhash",
+      "ann_dim": 128,
+      "simhash_seed": 13,
+      "reuse_prepared_index": true,
+      "reuse_faiss_index": false,
+      "faiss_index_type": "ivf",
+      "ivf_nlist": 4096,
+      "ivf_nprobe": 512,
+      "ivf_train_size": 200000,
+      "ivf_train_seed": 20260711,
+      "probe_bits": 8,
+      "max_posting": 3000,
+      "use_gpu": true,
+      "gpu_device": 0,
+      "gpu_use_float16": true,
+      "stream_batch_size": 20000,
+      "query_batch_size": 5000,
+      "tanimoto_workers": 16,
+      "tanimoto_task_batch_size": 1000,
+      "pair_partition_count": 2048,
+      "pair_max_open_files": 64,
+      "persist_index": true
+    },
+    "similarity_3d": {
+      "coords_file": null,
+      "reuse_prepared_index": true,
+      "threshold": 0.0,
+      "top_k": 32,
+      "candidate_pool_size": 32,
+      "usr_prefilter": 0.0,
+      "max_shape_per_source": 32,
+      "faiss_index_type": "ivf",
+      "ivf_nlist": 8192,
+      "ivf_nprobe": 16,
+      "ivf_train_size": 400000,
+      "ivf_train_seed": 20260711,
+      "shape_workers": 40,
+      "shape_task_batch_size": 1000,
+      "pair_partition_count": 2048,
+      "pair_max_open_files": 64,
+      "use_gpu": true,
+      "gpu_device": 0,
+      "gpu_use_float16": true,
+      "stream_batch_size": 20000,
+      "query_batch_size": 200
+    },
+    "complete_similarity_2d": {
+      "threshold": 0.8,
+      "fingerprint_bits": 2048
+    },
+    "complete_similarity_3d": {
+      "coords_file": null,
+      "threshold": 0.75
+    }
+  }
+}

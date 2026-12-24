@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the archived release and associated Data Descriptor."
+title: "MolRelGraph construction and validation code"
+type: software
+authors:
+  - family-names: "TBD"
+    given-names: "TBD"
+version: "1.0.0"
+date-released: "TBD"
+doi: "TBD"
+repository-code: "TBD"
+license: "MIT"

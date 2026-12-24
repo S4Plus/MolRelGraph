@@ -1,0 +1,28 @@
+{
+  "selected_additional_relations": [
+    "substructure"
+  ],
+  "processing": {
+    "cpu_percent": 0.85,
+    "csv_batch_size": 5000,
+    "monitor_interval": 2.0,
+    "checkpoint_file": "replacement.checkpoint"
+  },
+  "replacement": {
+    "limit_heavy_atom_num": null
+  },
+  "additional_relationships": {
+    "substructure_index_mode": "indexed",
+    "substructure_workers": 16,
+    "substructure_query_batch_size": 512,
+    "substructure_log_interval_chunks": 10,
+    "substructure_mol_cache_size": 50000,
+    "substructure_index_batch_size": 5000,
+    "substructure_heavy_bucket_max": 128,
+    "substructure_candidate_cap": 256,
+    "substructure_edge_cap": 64,
+    "substructure_posting_scan_limit": 20000,
+    "substructure_pair_timeout_seconds": 1.0,
+    "fingerprint_bits": 2048
+  }
+}

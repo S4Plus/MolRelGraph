@@ -1,0 +1,56 @@
+{
+  "selected_additional_relations": [
+    "scaffold",
+    "functional_group",
+    "formula_isomer",
+    "substructure",
+    "similarity",
+    "similarity_3d"
+  ],
+  "processing": {
+    "cpu_percent": 0.001,
+    "csv_batch_size": 20,
+    "monitor_interval": 5
+  },
+  "replacement": {
+    "limit_heavy_atom_num": null
+  },
+  "additional_relationships": {
+    "substructure_workers": 1,
+    "substructure_query_batch_size": 16,
+    "substructure_candidate_cap": 256,
+    "substructure_edge_cap": 64,
+    "substructure_posting_scan_limit": 20000,
+    "similarity_2d": {
+      "threshold": 0.0,
+      "top_k": 4,
+      "candidate_pool_size": 12,
+      "ann_vector_mode": "simhash",
+      "ann_dim": 128,
+      "simhash_seed": 13,
+      "faiss_index_type": "ivf",
+      "ivf_nlist": 2,
+      "ivf_nprobe": 2,
+      "ivf_train_size": 16,
+      "use_gpu": false,
+      "tanimoto_workers": 1,
+      "pair_partition_count": 4,
+      "pair_max_open_files": 4
+    },
+    "similarity_3d": {
+      "threshold": 0.0,
+      "top_k": 4,
+      "candidate_pool_size": 4,
+      "max_shape_per_source": 4,
+      "usr_prefilter": 0.0,
+      "faiss_index_type": "ivf",
+      "ivf_nlist": 2,
+      "ivf_nprobe": 2,
+      "ivf_train_size": 16,
+      "use_gpu": false,
+      "shape_workers": 1,
+      "pair_partition_count": 4,
+      "pair_max_open_files": 4
+    }
+  }
+}

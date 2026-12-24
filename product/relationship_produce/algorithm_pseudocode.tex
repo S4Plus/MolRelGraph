@@ -1,0 +1,470 @@
+\documentclass[UTF8]{ctexart}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{float}
+\usepackage{geometry}
+\geometry{a4paper, margin=2.2cm}
+
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
+\algrenewcommand\algorithmicensure{\textbf{Output:}}
+
+\title{多关系分子图构建算法伪代码}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{记号说明}
+
+\begin{itemize}
+  \item $M$：分子集合。
+  \item $M_{\mathrm{old}}$：旧库分子集合。
+  \item $M_{\mathrm{new}}$：新增分子集合。
+  \item $G$：输出的分子多关系图。
+  \item $K$：候选召回数量，即 \texttt{top\_k}。
+  \item $\tau$：相似度或匹配阈值。
+  \item $\mathrm{FP}(m)$：分子的 2D Morgan fingerprint 或子结构 PatternFingerprint。
+  \item $\mathrm{USR}(m)$：分子的 12 维 3D USR 描述符。
+  \item $\mathrm{Shape}(m_i,m_j)$：RDKit shape Tanimoto 精算结果。
+  \item $\mathrm{FG}(m)$：分子命中的官能团集合。
+  \item $\mathrm{Scaf}(m)$：分子的 Murcko scaffold。
+  \item $\mathrm{GenScaf}(m)$：分子的 generic scaffold。
+\end{itemize}
+
+\section{分子标准化与基础节点构建}
+
+\begin{algorithm}[H]
+\caption{Molecule Normalization and Basic Node Construction}
+\begin{algorithmic}[1]
+\Require Raw CSV file $D$ with SMILES and optional 3D geometry columns
+\Ensure Molecule nodes and basic attribute files
+\State Initialize output files for molecule, formula, scaffold, functional group, and coordinates
+\For{each chunk $C$ in $D$}
+  \Comment{大文件使用 chunk 流式处理，避免一次性加载全量 CSV}
+  \For{each row $r$ in $C$}
+    \State $s \gets$ normalize\_smiles($r.\mathrm{SMILES}$)
+    \State $mol \gets$ RDKit.MolFromSmiles($s$)
+    \If{$mol$ is invalid}
+      \State skip $r$
+    \EndIf
+    \State $id \gets$ deterministic\_molecule\_id($s$)
+    \Comment{同一个 canonical 分子在全量和增量中得到稳定 id}
+    \State $s_c \gets$ RDKit.MolToSmiles($mol$, canonical=True)
+    \State $formula \gets$ RDKit.CalcMolFormula($mol$)
+    \State $scaffold \gets$ MurckoScaffold($mol$)
+    \State $FG \gets$ match\_functional\_groups($mol$)
+    \State write molecule node $(id,s,s_c,formula,properties)$
+    \State write formula, scaffold, and functional group relations
+    \If{3D coordinates exist in row $r$}
+      \State extract and write per-atom coordinates for $id$
+    \EndIf
+  \EndFor
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\section{分子式、官能团和骨架关系构建}
+
+\begin{algorithm}[H]
+\caption{Formula and Isomer Relationship Construction}
+\begin{algorithmic}[1]
+\Require Molecule records $M$
+\Ensure Formula nodes, molecule-formula edges, and isomer edges
+\State Initialize formula bucket map $\mathcal{B}: formula \rightarrow [molecule]$
+\For{each molecule $m \in M$}
+  \State $formula \gets$ RDKit.CalcMolFormula($m.mol$)
+  \State write formula node if not exists
+  \State write molecule-formula edge $(m, formula)$
+  \State append $m$ into $\mathcal{B}[formula]$
+  \Comment{同分子式分桶后，只在桶内判断同分异构，避免全库两两比较}
+\EndFor
+\For{each formula bucket $B_f$ in $\mathcal{B}$}
+  \For{each unordered molecule pair $(m_i,m_j)$ in $B_f$}
+    \If{$m_i.canonical\_smiles \ne m_j.canonical\_smiles$}
+      \State write isomer edge $(m_i,m_j,\mathrm{formula}=f)$
+      \Comment{分子式相同但结构不同，定义为同分异构关系}
+    \EndIf
+  \EndFor
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{Functional Group Relationship Construction}
+\begin{algorithmic}[1]
+\Require Molecule records $M$, functional group SMARTS library $\mathcal{F}$
+\Ensure Functional group nodes and molecule-functional-group edges
+\For{each functional group rule $g \in \mathcal{F}$}
+  \State compile SMARTS pattern $P_g$
+  \State write functional group node $g$
+  \Comment{SMARTS 预编译后可重复匹配所有分子}
+\EndFor
+\For{each molecule $m \in M$}
+  \For{each compiled rule $(g,P_g)$}
+    \If{$m.mol$ HasSubstructMatch $P_g$}
+      \State $count \gets$ number of matches of $P_g$ in $m.mol$
+      \State write molecule-functional-group edge $(m,g,count)$
+      \Comment{边属性记录命中次数，用于官能团统计和检索}
+    \EndIf
+  \EndFor
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{Scaffold and Scaffold Generalization Construction}
+\begin{algorithmic}[1]
+\Require Molecule records $M$
+\Ensure Scaffold nodes, molecule-scaffold edges, and scaffold-generalization edges
+\For{each molecule $m \in M$}
+  \State $s \gets$ MurckoScaffold($m.mol$)
+  \If{$s$ is empty}
+    \State continue
+  \EndIf
+  \State $g \gets$ MakeScaffoldGeneric($s$)
+  \State write scaffold node $s$ and generic scaffold node $g$
+  \State write molecule-scaffold edge $(m,s)$
+  \If{$s \ne g$}
+    \State write scaffold-generalization edge $(s,g)$
+    \Comment{generic scaffold 抹去原子/键类型差异，用于更粗粒度骨架聚合}
+  \EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\section{氢替换关系构建}
+
+\begin{algorithm}[H]
+\caption{Hydrogen Replacement Relationship Construction}
+\begin{algorithmic}[1]
+\Require Molecule records $M$, replacement rules $R$
+\Ensure Replacement edges $E_{\mathrm{rep}}$
+\State Initialize formula/structure index $\mathcal{I}$
+\Comment{用候选索引替代全量两两分子比较}
+\For{each molecule $m \in M$}
+  \State $mol \gets$ RDKit.MolFromSmiles($m.\mathrm{SMILES}$)
+  \If{$mol$ is invalid}
+    \State continue
+  \EndIf
+  \State $sites \gets$ enumerate\_replaceable\_hydrogen\_sites($mol$)
+  \For{each site $p \in sites$}
+    \Comment{site 记录可替换氢的位置，可用于定点替换关系解释}
+    \For{each replacement rule $r \in R$}
+      \State $m' \gets$ apply\_replacement($mol,p,r$)
+      \If{$m'$ is chemically valid}
+        \State $key \gets$ candidate\_key($m'$)
+        \State add $(m,p,r,key)$ to $\mathcal{I}$
+      \EndIf
+    \EndFor
+  \EndFor
+\EndFor
+\For{each generated candidate $(m,p,r,key)$ in $\mathcal{I}$}
+  \State $C \gets$ lookup molecules matching $key$
+  \Comment{只验证可能命中的候选分子，不扫描全库}
+  \For{each $t \in C$}
+    \If{$t$ equals generated product of $(m,p,r)$}
+      \State write edge $(m,t,\mathrm{site}=p,\mathrm{rule}=r)$
+    \EndIf
+  \EndFor
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\section{2D 相似度关系构建}
+
+\begin{algorithm}[H]
+\caption{2D Similarity by FAISS IVF and Parallel Tanimoto Filtering}
+\begin{algorithmic}[1]
+\Require Molecule CSV $D$, threshold $\tau$, top-$K$, IVF parameters $(nlist,nprobe)$
+\Ensure 2D similarity edges $E_{\mathrm{sim2d}}$
+\State Initialize packed fingerprint file, bit-count file, molecule id list
+\State Initialize FAISS index: \texttt{IndexIVFFlat} if ANN mode, otherwise \texttt{IndexFlatIP}
+\Comment{IVF 是 ANN 召回，Flat 是精确全库扫描}
+\For{each chunk $C$ in $D$}
+  \For{each molecule $m \in C$}
+    \State $fp \gets$ MorganFingerprint($m$, radius=2, bits=2048)
+    \State $packed \gets$ packbits($fp$)
+    \State $count \gets$ bitcount($fp$)
+    \State $x \gets fp / \sqrt{count}$
+    \Comment{归一化后内积可作为 FAISS 粗召回分数}
+    \State append $packed$, $count$, and $m.id$ to disk store
+    \State add $x$ to training buffer or FAISS index
+  \EndFor
+  \If{ANN mode and FAISS index is not trained and training buffer is large enough}
+    \State train IVF centroids by k-means on buffered vectors
+    \State add buffered vectors to FAISS index
+  \EndIf
+\EndFor
+\For{each query batch $Q$}
+  \State $X_Q \gets$ dense normalized vectors reconstructed from packed fingerprints
+  \State $(S,N) \gets$ FAISS.search($X_Q,K+1$)
+  \Comment{FAISS 只负责候选召回，最终边分数仍用精确 Tanimoto}
+  \State split query rows and candidate indices into worker tasks
+  \ForAll{worker task $T$ in parallel}
+    \For{each query molecule $q$ in $T$}
+      \State $C_q \gets$ candidate indices returned by FAISS
+      \State remove self and reverse duplicate candidates
+      \State load candidate packed fingerprints from memmap
+      \State $sim \gets$ exact Tanimoto($q,C_q$)
+      \For{each candidate $c$ with $sim(q,c) \ge \tau$}
+        \State return edge $(q,c,sim(q,c))$
+      \EndFor
+    \EndFor
+  \EndFor
+  \State main process writes returned edges to \texttt{similarity.csv}
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{Complete 2D Similarity Construction}
+\begin{algorithmic}[1]
+\Require Molecule records $M$, threshold $\tau$
+\Ensure Complete 2D similarity edges $E_{\mathrm{complete2d}}$
+\For{each molecule $m \in M$}
+  \State $fp_m \gets$ MorganFingerprint($m$)
+\EndFor
+\For{each unordered pair $(m_i,m_j)$ in $M$}
+  \State $sim \gets$ Tanimoto($fp_i,fp_j$)
+  \If{$sim \ge \tau$}
+    \State write complete similarity edge $(m_i,m_j,sim)$
+  \EndIf
+  \Comment{完整两两相似度为精确算法，复杂度为 $O(|M|^2)$，仅适合小规模或抽样数据}
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\section{3D 相似度关系构建}
+
+\begin{algorithm}[H]
+\caption{3D Similarity by USR IVF Retrieval and Parallel Shape Refinement}
+\begin{algorithmic}[1]
+\Require Molecule CSV $D$, coordinate file $C$, threshold $\tau$, top-$K$, IVF parameters
+\Ensure 3D similarity edges $E_{\mathrm{sim3d}}$
+\If{prepared USR vector file and SQLite metadata exist}
+  \State load \texttt{similarity\_3d\_usr\_vectors.bin}
+  \State load \texttt{similarity\_3d\_meta.sqlite}
+\Else
+  \For{each molecule $m$ with 3D coordinates}
+    \State $mol3d \gets$ build RDKit conformer from SMILES and coordinates
+    \State $u \gets \mathrm{USR}(mol3d)$
+    \State $\hat{u} \gets u / \|u\|_2$
+    \Comment{USR 向量只用于粗召回，不直接作为最终 shape 分数}
+    \State write $\hat{u}$ to vector file
+    \State write $(idx,m.id,m.SMILES,coordinates)$ to SQLite metadata
+  \EndFor
+\EndIf
+\State Build FAISS index on 12-dimensional USR vectors
+\If{ANN mode}
+  \State train \texttt{IndexIVFFlat} with at most \texttt{ivf\_train\_size} USR vectors
+  \Comment{IVF 训练是 k-means 建桶，不是神经网络训练}
+\EndIf
+\State add all USR vectors to FAISS index
+\For{each query batch $Q$}
+  \State $(S,N) \gets$ FAISS.search($\mathrm{USR}(Q),K+1$)
+  \State fetch query and candidate metadata from SQLite
+  \Comment{SQLite 只保存还原 3D mol 所需的 SMILES 和坐标}
+  \State build source-level shape refinement tasks
+  \ForAll{shape worker task $T$ in parallel}
+    \For{each source molecule $q$ in $T$}
+      \For{each candidate $c$ passing USR prefilter}
+        \State $mol_q \gets$ reconstruct 3D RDKit molecule for $q$
+        \State $mol_c \gets$ reconstruct 3D RDKit molecule for $c$
+        \State align $mol_q$ and $mol_c$ by O3A if possible
+        \State $shape \gets 1 - \mathrm{ShapeTanimotoDist}(mol_q,mol_c)$
+        \If{$shape \ge \tau$}
+          \State return edge $(q,c,shape,\mathrm{usr\_similarity})$
+        \EndIf
+      \EndFor
+    \EndFor
+  \EndFor
+  \State main process writes returned edges to \texttt{similarity\_3d.csv}
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{Complete 3D Shape Similarity Construction}
+\begin{algorithmic}[1]
+\Require Molecule records $M$, coordinate file $C$, threshold $\tau$
+\Ensure Complete 3D shape similarity edges $E_{\mathrm{complete3d}}$
+\State Build RDKit 3D conformer for every molecule with valid coordinates
+\For{each unordered pair $(m_i,m_j)$ with valid 3D conformers}
+  \State align $m_i$ and $m_j$ by O3A if possible
+  \State $shape \gets 1-\mathrm{ShapeTanimotoDist}(m_i,m_j)$
+  \If{$shape \ge \tau$}
+    \State write complete 3D similarity edge $(m_i,m_j,shape)$
+  \EndIf
+  \Comment{该算法不使用 USR/ANN 召回，直接精算所有 3D pair，复杂度为 $O(|M|^2)$}
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\section{子结构关系构建}
+
+\begin{algorithm}[H]
+\caption{Sharded Substructure Matching with Query Fingerprint Cache}
+\begin{algorithmic}[1]
+\Require Query molecules $Q$, target molecules $T$, sharding parameters, candidate limits
+\Ensure Substructure edges $E_{\mathrm{sub}}$
+\State Split target molecules into target shards $\{T_1,T_2,\ldots\}$
+\State Split query molecules into query shards $\{Q_1,Q_2,\ldots\}$
+\State Compute global target bit counts from PatternFingerprint over $T$
+\Comment{全局 bit 频次用于挑选最稀有 probe bits，减少候选集合}
+\For{each target shard $T_i$}
+  \State Build PatternFingerprint bit list for molecules in $T_i$
+  \State Build inverted posting index $\mathcal{P}_i$: bit $\rightarrow$ target molecule indices
+  \Comment{只为当前 target shard 建倒排索引，避免全量 postings 常驻内存}
+  \If{\texttt{substructure\_workers} $> 1$}
+    \State start worker pool for current target shard
+  \EndIf
+  \For{each query shard $Q_j$}
+    \If{part $(T_i,Q_j)$ is already marked done}
+      \State skip this part and reuse existing output file
+    \EndIf
+    \If{cached query bits for $Q_j$ exist}
+      \State load cached query PatternFingerprint bits
+    \Else
+      \State compute PatternFingerprint bits for all molecules in $Q_j$
+      \State write query bits cache to \texttt{substructure\_parts/<label>/query\_bits/}
+      \Comment{同一 query shard 会与多个 target shard 匹配，缓存可避免重复计算}
+    \EndIf
+    \State split $Q_j$ into smaller chunks by \texttt{substructure\_query\_batch\_size}
+    \ForAll{query chunks in parallel}
+      \For{each query molecule $q$}
+        \State select rare probe bits from cached query bits using global target bit counts
+        \State retrieve candidate sets from $\mathcal{P}_i$
+        \State intersect candidate sets and apply posting/candidate limits
+        \Comment{候选过滤后才执行昂贵的 RDKit 子结构精确匹配}
+        \For{each candidate target $t$}
+          \If{query bits are not subset of target bits}
+            \State continue
+          \EndIf
+          \If{$t.mol$ HasSubstructMatch $q.mol$}
+            \State return edge $(q,t,\mathrm{match\_size},q.\mathrm{heavy\_atoms})$
+          \EndIf
+        \EndFor
+      \EndFor
+    \EndFor
+    \State merge worker chunk outputs into part file and write done marker
+  \EndFor
+  \State release target shard index and worker pool
+\EndFor
+\State merge all part files into \texttt{substructure.csv}
+\end{algorithmic}
+\end{algorithm}
+
+\section{真实反应数据导入}
+
+\begin{algorithm}[H]
+\caption{External Real Reaction Import}
+\begin{algorithmic}[1]
+\Require External reaction dataset $D_R$ with reactants, products, and optional metadata
+\Ensure Real molecule nodes, real reaction nodes, and real reaction edges
+\For{each reaction record $r \in D_R$}
+  \State $R \gets$ parse and canonicalize reactant SMILES in $r$
+  \State $P \gets$ parse and canonicalize product SMILES in $r$
+  \If{$R$ or $P$ contains invalid molecule}
+    \State skip invalid molecule or invalid reaction according to import policy
+  \EndIf
+  \State $rid \gets$ deterministic reaction id from canonical reactants, products, and source
+  \State write real reaction node $(rid, source, condition, yield, metadata)$
+  \For{each molecule $m \in R \cup P$}
+    \State write or reuse real molecule node for $m$
+    \Comment{真实反应分子可与主 molecule 节点通过 canonical SMILES 或 InChIKey 对齐}
+  \EndFor
+  \For{each reactant $a \in R$}
+    \State write edge $(a,rid,\mathrm{role}=reactant)$
+  \EndFor
+  \For{each product $p \in P$}
+    \State write edge $(rid,p,\mathrm{role}=product)$
+  \EndFor
+  \For{each pair $(a,p) \in R \times P$}
+    \State write real reaction transition edge $(a,p,rid)$
+    \Comment{该边用于查询真实反应中的反应物到产物转化}
+  \EndFor
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\section{反应模板关系构建}
+
+\begin{algorithm}[H]
+\caption{Reaction Template Simulation}
+\begin{algorithmic}[1]
+\Require Molecule records $M$, reaction template set $\mathcal{R}$
+\Ensure Reaction template nodes and transform/template-product edges
+\State Load reaction templates from CSV
+\For{each template $r \in \mathcal{R}$}
+  \State parse SMARTS/SMIRKS pattern of $r$
+  \State write reaction template node
+  \Comment{模板节点保存模拟反应规则，不代表真实发生的反应}
+  \State find reactant slot candidates by substructure matching
+  \State truncate each slot to \texttt{max\_reactant\_candidates\_per\_slot}
+  \Comment{候选截断用于控制组合爆炸}
+  \State enumerate reactant combinations up to \texttt{max\_reactant\_combinations\_per\_template}
+  \For{each reactant combination $C$}
+    \State products $\gets$ RDKit.RunReactants($r,C$)
+    \For{each valid product $p$}
+      \State canonicalize product SMILES
+      \If{$p$ exists in molecule set $M$}
+        \State write transform edge from reactants to product
+        \State write template-product edge $(r,p)$
+      \EndIf
+    \EndFor
+  \EndFor
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\section{批量增量维护}
+
+\begin{algorithm}[H]
+\caption{Bulk Incremental Graph Maintenance}
+\begin{algorithmic}[1]
+\Require Baseline output directory $O_{\mathrm{old}}$, new CSV $D_{\mathrm{new}}$, incremental directory $O_{\mathrm{inc}}$
+\Ensure Incremental node and edge files
+\State Load existing molecule ids and canonical SMILES from $O_{\mathrm{old}}$
+\State Filter $D_{\mathrm{new}}$:
+\For{each new row $r$}
+  \If{$r.id$ exists in old baseline with same canonical SMILES}
+    \State skip duplicate row
+  \ElsIf{$r.id$ exists but canonical SMILES differs}
+    \State raise id conflict error
+  \Else
+    \State keep row for incremental processing
+  \EndIf
+\EndFor
+\If{new batch processing is not skipped}
+  \State run full batch pipeline on filtered new rows into $O_{\mathrm{inc}}$
+\EndIf
+\For{each selected relation type $R$}
+  \If{$R$ is formula/isomer/scaffold/functional group}
+    \State generate relation inside new batch or from deterministic attributes
+    \Comment{这些关系主要由单分子属性确定，增量成本接近线性}
+  \ElsIf{$R$ is 2D similarity}
+    \State build or reuse old 2D FAISS index
+    \State query new molecules against old index
+    \State perform exact Tanimoto filtering in parallel
+  \ElsIf{$R$ is 3D similarity}
+    \State build or reuse old 3D USR FAISS index
+    \State query new USR vectors against old index
+    \State perform RDKit shape refinement in parallel
+  \ElsIf{$R$ is substructure}
+    \State run sharded substructure matching for new-to-old and old-to-new directions
+    \Comment{子结构关系有方向性，需要同时考虑新增分子作为 query 和 target}
+  \ElsIf{$R$ is reaction template}
+    \State apply reaction templates using new molecules and baseline candidates
+  \EndIf
+\EndFor
+\If{merge into baseline is requested}
+  \State append node and edge files to baseline with id conflict checks
+  \State mark old vector indexes as stale
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+\end{document}

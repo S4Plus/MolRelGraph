@@ -1,0 +1,72 @@
+{
+  "molecule.csv": {
+    "records": 16,
+    "content_sha256": "14ecda3fccafc3205dfb04e20105a68d9388f8fec7155248d626f5099e764166",
+    "raw_sha256": "42ee2f6cfd88b98760adb2eb3f84df9e5f447a172e8a102007c95be7aa2499dc"
+  },
+  "formula.csv": {
+    "records": 14,
+    "content_sha256": "473fca8234ae0f002dc45c01df6b58f50ffb3f16e6b358313535811bec12df61",
+    "raw_sha256": "804a51bc1174f2cec06cf8e9610f11d640aa9ef7337a47c9432ed094f14f35cd"
+  },
+  "functional_group.csv": {
+    "records": 57,
+    "content_sha256": "5dab6958cd95f294d821a17709442f92ed0f065fe99afa9b0be304cfd81bf6f3",
+    "raw_sha256": "54720dbc9ca7a19bcc44eb8039c71085d1f6a058c38b2437bfb7f361c99ca188"
+  },
+  "scaffold.csv": {
+    "records": 2,
+    "content_sha256": "a4f4f6765cdf2cb05f5fcb591d662997b990de6b7131b376658c3c6c6475bc56",
+    "raw_sha256": "837ef999290839eb2c8c4a36d9a7c3263761ed8b07b28cf2ca3d6d4f400b2b1b"
+  },
+  "molecule_formula.csv": {
+    "records": 16,
+    "content_sha256": "e677086706859ee00d8883927ecc4479ccd44b14da2bc2e8969da5875dac89df",
+    "raw_sha256": "ce78db2bee63bde0cddcf60d529dba4b374e862901ecf5811da3106a17d23245"
+  },
+  "molecule_functional_group.csv": {
+    "records": 74,
+    "content_sha256": "2fa753f286e657ff74c05b99a5d4cfb6054688cf5fa6d23288113d5722832412",
+    "raw_sha256": "466239f55a31418c9ecccb54825f1c8a2529803c1e9bef29e92d447eea7b979c"
+  },
+  "molecule_scaffold.csv": {
+    "records": 5,
+    "content_sha256": "a713415f9b4bf5e403b20202c4184583353aa8a461d5df892ab3a4357fb4de88",
+    "raw_sha256": "7b57338ab035d93fe22b8c66d41307f7c6a453212150d1a938f742943c877dc7"
+  },
+  "scaffold_generalization.csv": {
+    "records": 1,
+    "content_sha256": "61db0d47acd88b1e10675638308df907dbdd761dd182725d942712078e96a5d1",
+    "raw_sha256": "2961cfb1a7295a1f5151cda39db2c603fda1f5927564bb8674ae3dc856194e4f"
+  },
+  "isomer.csv": {
+    "records": 2,
+    "content_sha256": "8ea156be23777a946e6b4a5d36f43d4fe53ee6b54fe1ac3296dfabf876e1f12f",
+    "raw_sha256": "21bf7bbdd93fa3ef2e1bd3f19c03bb7ff34a23127bf4a76cb7a4cf0a292bcfd6"
+  },
+  "replacement_edges.csv": {
+    "records": 15,
+    "content_sha256": "d88a4ed3e5cc772486f5990b3f5fd9f9caee916ef650eed05743f8844fa804d7",
+    "raw_sha256": "616b04fa2cdb699f71865346923f2c51168f1c6597b9fe00c303541f76ab4e55"
+  },
+  "substructure.csv": {
+    "records": 24,
+    "content_sha256": "4ceb5f552e3b253d111baccf319af92dfff41ce92009c887a3844fa9ddd96869",
+    "raw_sha256": "565365d8de03643b302c9241c870195c3a5f87b9ef4f9a9ef00e797756aff527"
+  },
+  "similarity.csv": {
+    "records": 45,
+    "content_sha256": "8d419ece33a86df8de15cc4fa4f17cf1468b4c9108c9dbd3c612f2b787e33880",
+    "raw_sha256": "73fb013cafad79158ea19ee7d3a2612cd546d62e8b39e837d9389c3ea7687035"
+  },
+  "similarity_3d.csv": {
+    "records": 36,
+    "content_sha256": "ff7e284099ce5518538f40760377123a3db306473797e697b48f758093661259",
+    "raw_sha256": "8f2dca5ed07ac04dfc62af330b01f986cd811c22bb933c669974acd5c7c7ae1f"
+  },
+  "coords_from_geometry.csv": {
+    "records": 72,
+    "content_sha256": "098f224887a1cb7052bc51b467aa15d9baf897588b422fdc3ca94fd70613aadf",
+    "raw_sha256": "2fe681b3a121aaf02de5e9511222c50c0b284309fad2d03c7b8c610830446ab4"
+  }
+}
